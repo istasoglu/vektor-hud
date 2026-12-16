@@ -1,0 +1,26 @@
+plugins { id 'com.android.application' }
+def ks = new Properties()
+def ksFile = rootProject.file('signing.properties')
+if (ksFile.exists()) ksFile.withInputStream { ks.load(it) }
+android {
+    namespace = 'com.vektor.hud'
+    compileSdk = 36
+    defaultConfig {
+        applicationId = 'com.vektor.hud'
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 1
+        versionName = '1.0'
+    }
+    signingConfigs {
+        release {
+            storeFile = rootProject.file('release.jks')
+            storePassword = ks['password']
+            keyAlias = 'key'
+            keyPassword = ks['password']
+        }
+    }
+    buildTypes { release { signingConfig = ksFile.exists() ? signingConfigs.release : signingConfigs.debug; minifyEnabled = true; shrinkResources = true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt') } }
+    compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+    lint { checkReleaseBuilds = false }
+}

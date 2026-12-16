@@ -1,0 +1,25 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- outer glow -->
+    <path android:strokeWidth="7" android:strokeAlpha="0.18" android:strokeLineJoin="round" android:fillColor="#00000000"
+        android:pathData="M54,25 L79.1,39.5 L79.1,68.5 L54,83 L28.9,68.5 L28.9,39.5 Z">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="29" android:startY="25" android:endX="79" android:endY="83"
+                android:startColor="#00E5FF" android:endColor="#B070FF" />
+        </aapt:attr>
+    </path>
+    <!-- hexagon -->
+    <path android:strokeWidth="3.2" android:strokeLineJoin="round" android:fillColor="#00000000"
+        android:pathData="M54,25 L79.1,39.5 L79.1,68.5 L54,83 L28.9,68.5 L28.9,39.5 Z">
+        <aapt:attr name="android:strokeColor">
+            <gradient android:type="linear" android:startX="29" android:startY="25" android:endX="79" android:endY="83"
+                android:startColor="#00E5FF" android:endColor="#B070FF" />
+        </aapt:attr>
+    </path>
+    <!-- V mark -->
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="6" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:fillColor="#00000000" android:pathData="M40.5,43 L54,67 L67.5,43" />
+    <!-- telemetry ticks -->
+    <path android:strokeColor="#C6FF3D" android:strokeWidth="2.4" android:strokeLineCap="round" android:pathData="M54,36 L54,40" />
+    <path android:fillColor="#00E5FF" android:pathData="M54,72 m-2.2,0 a2.2,2.2 0 1,0 4.4,0 a2.2,2.2 0 1,0 -4.4,0" />
+</vector>
