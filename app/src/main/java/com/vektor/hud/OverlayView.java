@@ -19,13 +19,13 @@ import java.util.Locale;
 /** The floating HUD. Three layouts: BAR, PANEL, MICRO. Everything is drawn by hand. */
 @SuppressLint("ViewConstructor")
 public class OverlayView extends View {
-    static final int BAR = 0, PANEL = 1, MICRO = 2;
+    static final int BAR = 0, PANEL = 1, MICRO = 2, SIDE = 3;
     static final float[] SCALES = {0.85f, 1f, 1.22f};
 
     private final SharedPreferences p;
     private final Sampler s;
     private int style;
-    boolean mini;
+    boolean mini, icons;
     private float u; // 1 "design dp" at current scale
     private boolean mC, mG, mR, mT;
 
@@ -53,6 +53,8 @@ public class OverlayView extends View {
     void applyPrefs() {
         style = p.getInt(Prefs.STYLE, BAR);
         mini = p.getBoolean(Prefs.MINI, false);
+        icons = p.getInt(Prefs.ICONS, 0) == 1;
+        Ui.theme(p.getInt(Prefs.THEME, 0));
         u = SCALES[Math.max(0, Math.min(2, p.getInt(Prefs.SIZE, 1)))] * getResources().getDisplayMetrics().density;
         mC = p.getBoolean(Prefs.CPU, true);
         mG = p.getBoolean(Prefs.GPU, true);
@@ -93,6 +95,7 @@ public class OverlayView extends View {
         if (mini) { int d = (int) Math.ceil(34 * u); setMeasuredDimension(d, d); return; }
         switch (style) {
             case PANEL: W = 148 * u; H = 30 * u + n * 38 * u + 4 * u; break;
+            case SIDE: W = 40 * u; H = 26 * u + n * 64 * u; break;
             case MICRO: W = 58 * u; H = 10 * u + n * 15 * u; break;
             default: W = 14 * u + n * 66 * u; H = 30 * u;
         }
@@ -104,6 +107,7 @@ public class OverlayView extends View {
         float w = getWidth(), h = getHeight();
         if (mini) { drawDot(c, w); return; }
         if (style == PANEL) drawPanel(c, ms, w, h);
+        else if (style == SIDE) drawSide(c, ms, w, h);
         else if (style == MICRO) drawMicro(c, ms, w, h);
         else drawBar(c, ms, w, h);
     }
@@ -127,11 +131,8 @@ public class OverlayView extends View {
                 fill.setColor(Ui.LINE);
                 c.drawRect(sx, 8 * u, sx + Math.max(1, u * 0.7f), h - 8 * u, fill);
             }
-            lbl.setTextSize(8.5f * u);
-            lbl.setColor(m.color);
             float tx = sx + 8 * u, base = h / 2 + 3.4f * u - 2 * u;
-            c.drawText(m.label, tx, base, lbl);
-            float lw = lbl.measureText(m.label);
+            float lw = label(c, m, tx, base, 8.5f * u);
             val.setTextSize(12.5f * u);
             val.setColor(m.pct >= 90 ? Ui.HOT : Ui.TEXT);
             c.drawText(m.value, tx + lw + 5 * u, base + 0.6f * u, val);
@@ -172,9 +173,7 @@ public class OverlayView extends View {
 
         float y = 30 * u;
         for (M m : ms) {
-            lbl.setTextSize(8.5f * u);
-            lbl.setColor(m.color);
-            c.drawText(m.label, pad, y + 11 * u, lbl);
+            label(c, m, pad, y + 11 * u, 8.5f * u);
             val.setTextSize(13f * u);
             val.setColor(m.pct >= 90 ? Ui.HOT : Ui.TEXT);
             unit.setTextSize(7.5f * u);
@@ -227,9 +226,8 @@ public class OverlayView extends View {
         frame(c, w, h, 7 * u);
         float y = 5 * u;
         for (M m : ms) {
-            lbl.setTextSize(8 * u);
-            lbl.setColor(m.color);
-            c.drawText(m.label.substring(0, 1), 7 * u, y + 11 * u, lbl);
+            if (icons) glyph(c, m.label, 6 * u, y + 7.5f * u, 9 * u, m.color);
+            else { lbl.setTextSize(8 * u); lbl.setColor(m.color); c.drawText(m.label.substring(0, 1), 7 * u, y + 11 * u, lbl); }
             val.setTextSize(11 * u);
             val.setColor(m.pct >= 90 ? Ui.HOT : Ui.TEXT);
             String v = m.value + ("%".equals(m.unit) ? "%" : "°C".equals(m.unit) ? "°" : "");
@@ -289,5 +287,75 @@ public class OverlayView extends View {
         val.setTextAlign(Paint.Align.LEFT);
         val.setColor(Ui.TEXT);
         val.setTextSize(12 * u);
+    }
+
+    private float label(Canvas c, M m, float x, float base, float size) {
+        if (icons) { float g = size * 1.3f; glyph(c, m.label, x, base - size * 0.36f, g, m.color); return g; }
+        lbl.setTextSize(size); lbl.setColor(m.color);
+        c.drawText(m.label, x, base, lbl);
+        return lbl.measureText(m.label);
+    }
+
+    // tiny vector glyphs: chip, graphics card, memory stick, thermometer
+    private void glyph(Canvas c, String k, float x, float cy, float g, int col) {
+        line.setShader(null); line.setColor(col); line.setStrokeWidth(Math.max(1f, g * 0.11f));
+        fill.setShader(null); fill.setColor(col);
+        float h = g / 2, cx = x + h;
+        switch (k) {
+            case "CPU":
+                r.set(cx - h * .6f, cy - h * .6f, cx + h * .6f, cy + h * .6f);
+                c.drawRoundRect(r, g * .1f, g * .1f, line);
+                r.inset(h * .3f, h * .3f); c.drawRect(r, fill);
+                for (int i = -1; i <= 1; i += 2) {
+                    float o = i * h * .26f;
+                    c.drawLine(cx + o, cy - h, cx + o, cy - h * .6f, line);
+                    c.drawLine(cx + o, cy + h * .6f, cx + o, cy + h, line);
+                    c.drawLine(cx - h, cy + o, cx - h * .6f, cy + o, line);
+                    c.drawLine(cx + h * .6f, cy + o, cx + h, cy + o, line);
+                }
+                break;
+            case "GPU":
+                r.set(x, cy - h * .58f, x + g, cy + h * .58f);
+                c.drawRoundRect(r, g * .1f, g * .1f, line);
+                c.drawCircle(cx + h * .28f, cy, h * .3f, line);
+                c.drawLine(x + h * .32f, cy - h * .22f, x + h * .32f, cy + h * .22f, line);
+                break;
+            case "RAM":
+                r.set(x, cy - h * .45f, x + g, cy + h * .3f);
+                c.drawRoundRect(r, g * .06f, g * .06f, line);
+                for (int i = 1; i < 4; i++) { float lx = x + g * i / 4f; c.drawLine(lx, cy + h * .3f, lx, cy + h * .68f, line); }
+                break;
+            default:
+                c.drawLine(cx, cy - h, cx, cy + h * .2f, line);
+                c.drawCircle(cx, cy + h * .55f, h * .38f, fill);
+        }
+    }
+
+    // sidebar: slim vertical strip docked to the edge
+    private void drawSide(Canvas c, List<M> ms, float w, float h) {
+        frame(c, w, h, 12 * u);
+        drawMark(c, w / 2, 13 * u, 4.6f * u);
+        float y = 24 * u, cx = w / 2;
+        for (M m : ms) {
+            if (icons) glyph(c, m.label, cx - 5.5f * u, y + 6 * u, 11 * u, m.color);
+            else {
+                lbl.setTextSize(8 * u); lbl.setColor(m.color); lbl.setTextAlign(Paint.Align.CENTER);
+                c.drawText(m.label, cx, y + 9 * u, lbl); lbl.setTextAlign(Paint.Align.LEFT);
+            }
+            float t0 = y + 16 * u, t1 = y + 45 * u, rr = 2.5f * u;
+            fill.setColor(Ui.FAINT);
+            r.set(cx - rr, t0, cx + rr, t1);
+            c.drawRoundRect(r, rr, rr, fill);
+            if (m.pct >= 0) {
+                r.top = t1 - (t1 - t0) * Math.max(0.06f, Math.min(1f, m.pct / 100f));
+                fill.setShader(new LinearGradient(0, t1, 0, r.top, Ui.a(m.color, 0x55), Ui.heat(m.color, m.pct), Shader.TileMode.CLAMP));
+                c.drawRoundRect(r, rr, rr, fill);
+                fill.setShader(null);
+            }
+            val.setTextSize(10.5f * u); val.setColor(m.pct >= 90 ? Ui.HOT : Ui.TEXT); val.setTextAlign(Paint.Align.CENTER);
+            c.drawText(m.value.length() > 4 ? m.value.substring(0, 4) : m.value, cx, y + 57 * u, val);
+            val.setTextAlign(Paint.Align.LEFT);
+            y += 64 * u;
+        }
     }
 }

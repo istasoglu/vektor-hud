@@ -5,7 +5,9 @@ A floating overlay that shows **CPU, GPU, RAM and temperature** on top of any ap
 
 ## Features
 - Floats over every app — drag it anywhere, position is remembered
-- Three layouts: **Bar**, **Panel** (with live sparklines), **Micro** — tap to cycle
+- Four layouts: **Bar**, **Panel** (with live sparklines), **Micro**, **Side** (slim strip docked to the screen edge) — tap to cycle
+- **Themes**: Neon, Ice, Sunset, Matrix, Mono — and text or icon labels
+- **Notification banners** over any app (Off / App only / Full) — tap to open
 - **Long-press to minimize** into a glowing orb snapped to the screen edge (ring = CPU, inner ring = RAM); tap to expand
 - Click-through mode, opacity, size, refresh rate (0.5 / 1 / 2 s), choose which metrics show
 - Live dashboard: animated gauges, 90‑second history graph, device info

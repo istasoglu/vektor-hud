@@ -29,6 +29,8 @@ public class OverlayService extends Service implements Sampler.Listener, SharedP
     private static final String CH = "hud";
     private static final int ID = 7;
     static volatile boolean running;
+    static OverlayService inst;
+    private NotifBanner banner;
 
     private WindowManager wm;
     private OverlayView view;
@@ -52,6 +54,7 @@ public class OverlayService extends Service implements Sampler.Listener, SharedP
         startFg();
         if (!Settings.canDrawOverlays(this)) { stopSelf(); return; }
         running = true;
+        inst = this;
         p = Prefs.get(this);
         sampler = Sampler.get(this);
         sampler.setRate(Prefs.rateMs(p));
@@ -85,6 +88,8 @@ public class OverlayService extends Service implements Sampler.Listener, SharedP
 
     @Override public void onDestroy() {
         running = false;
+        inst = null;
+        if (banner != null) banner.dismiss(true);
         if (sampler != null) sampler.remove(this);
         if (p != null) p.unregisterOnSharedPreferenceChangeListener(this);
         if (view != null && view.isAttachedToWindow()) wm.removeView(view);
@@ -195,11 +200,16 @@ public class OverlayService extends Service implements Sampler.Listener, SharedP
                         h.removeCallbacks(lp2);
                         v.animate().scaleX(1f).scaleY(1f).setDuration(140).start();
                         if (longed) return true;
+                        if (drag && !p.getBoolean(Prefs.MINI, false) && p.getInt(Prefs.STYLE, 0) == OverlayView.SIDE) {
+                            Point sz = screen();
+                            lp.x = (lp.x + v.getWidth() / 2 < sz.x / 2) ? 0 : sz.x - v.getWidth();
+                            wm.updateViewLayout(v, lp);
+                        }
                         if (drag) p.edit().putInt(Prefs.X, lp.x).putInt(Prefs.Y, lp.y).apply();
                         else if (e.getActionMasked() == MotionEvent.ACTION_UP && p.getBoolean(Prefs.MINI, false))
                             setMini(false);
                         else if (e.getActionMasked() == MotionEvent.ACTION_UP)
-                            p.edit().putInt(Prefs.STYLE, (p.getInt(Prefs.STYLE, 0) + 1) % 3).apply();
+                            p.edit().putInt(Prefs.STYLE, (p.getInt(Prefs.STYLE, 0) + 1) % 4).apply();
                         return true;
                 }
                 return false;
@@ -220,6 +230,12 @@ public class OverlayService extends Service implements Sampler.Listener, SharedP
         try { wm.updateViewLayout(view, lp); } catch (Exception ignored) {}
         view.setScaleX(0.6f); view.setScaleY(0.6f);
         view.animate().scaleX(1f).scaleY(1f).setDuration(220).setInterpolator(new android.view.animation.OvershootInterpolator()).start();
+    }
+
+    void showNotif(String app, android.graphics.drawable.Drawable icon, String title, String text, android.app.PendingIntent pi) {
+        if (banner != null) banner.dismiss(true);
+        banner = new NotifBanner(this, wm, app, icon, title, text, pi);
+        banner.show();
     }
 
     private Point screen() {

@@ -39,6 +39,7 @@ public class MainActivity extends Activity implements Sampler.Listener {
         super.onCreate(b);
         s = Sampler.get(this);
         p = Prefs.get(this);
+        Ui.theme(p.getInt(Prefs.THEME, 0));
         s.setRate(Prefs.rateMs(p));
         d = (int) Ui.dp(this, 1);
         setContentView(build());
@@ -184,9 +185,30 @@ public class MainActivity extends Activity implements Sampler.Listener {
         // overlay settings
         LinearLayout ov = card(col, "OVERLAY", 18);
         label(ov, "LAYOUT", "or tap the overlay");
-        style = new Widgets.Segmented(this, Ui.CPU, "BAR", "PANEL", "MICRO");
+        style = new Widgets.Segmented(this, Ui.CPU, "BAR", "PANEL", "MICRO", "SIDE");
         style.set(p.getInt(Prefs.STYLE, 0), i -> p.edit().putInt(Prefs.STYLE, i).apply());
         ov.addView(style);
+
+        label(ov, "THEME", null);
+        Widgets.Segmented th = new Widgets.Segmented(this, Ui.CPU, Ui.THEMES);
+        th.set(p.getInt(Prefs.THEME, 0), i -> { p.edit().putInt(Prefs.THEME, i).commit(); Ui.theme(i); recreate(); });
+        ov.addView(th);
+
+        label(ov, "LABELS", null);
+        Widgets.Segmented ic = new Widgets.Segmented(this, Ui.GPU, "TEXT", "ICONS");
+        ic.set(p.getInt(Prefs.ICONS, 0), i -> p.edit().putInt(Prefs.ICONS, i).apply());
+        ov.addView(ic);
+
+        label(ov, "NOTIFICATIONS", "banners over any app");
+        Widgets.Segmented nt = new Widgets.Segmented(this, Ui.RAM, "OFF", "APP ONLY", "FULL");
+        nt.set(p.getInt(Prefs.NOTIF, 0), i -> {
+            p.edit().putInt(Prefs.NOTIF, i).apply();
+            if (i > 0 && !notifAccess()) {
+                android.widget.Toast.makeText(this, "Turn on VEKTOR in Notification access", android.widget.Toast.LENGTH_LONG).show();
+                startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+            }
+        });
+        ov.addView(nt);
 
         label(ov, "METRICS", null);
         LinearLayout chips = row();
@@ -292,6 +314,11 @@ public class MainActivity extends Activity implements Sampler.Listener {
         lp.topMargin = top * d;
         parent.addView(c, lp);
         return c;
+    }
+
+    private boolean notifAccess() {
+        String v = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
+        return v != null && v.contains(getPackageName());
     }
 
     private void label(LinearLayout parent, String t, String hint) {
