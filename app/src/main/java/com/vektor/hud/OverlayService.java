@@ -30,7 +30,6 @@ public class OverlayService extends Service implements Sampler.Listener, SharedP
     private static final int ID = 7;
     static volatile boolean running;
     static OverlayService inst;
-    private NotifBanner banner;
 
     private WindowManager wm;
     private OverlayView view;
@@ -89,7 +88,6 @@ public class OverlayService extends Service implements Sampler.Listener, SharedP
     @Override public void onDestroy() {
         running = false;
         inst = null;
-        if (banner != null) banner.dismiss(true);
         if (sampler != null) sampler.remove(this);
         if (p != null) p.unregisterOnSharedPreferenceChangeListener(this);
         if (view != null && view.isAttachedToWindow()) wm.removeView(view);
@@ -206,6 +204,8 @@ public class OverlayService extends Service implements Sampler.Listener, SharedP
                             wm.updateViewLayout(v, lp);
                         }
                         if (drag) p.edit().putInt(Prefs.X, lp.x).putInt(Prefs.Y, lp.y).apply();
+                        else if (e.getActionMasked() == MotionEvent.ACTION_UP && view.hasNotif())
+                            view.openNotif();
                         else if (e.getActionMasked() == MotionEvent.ACTION_UP && p.getBoolean(Prefs.MINI, false))
                             setMini(false);
                         else if (e.getActionMasked() == MotionEvent.ACTION_UP)
@@ -233,9 +233,7 @@ public class OverlayService extends Service implements Sampler.Listener, SharedP
     }
 
     void showNotif(String app, android.graphics.drawable.Drawable icon, String title, String text, android.app.PendingIntent pi) {
-        if (banner != null) banner.dismiss(true);
-        banner = new NotifBanner(this, wm, app, icon, title, text, pi);
-        banner.show();
+        view.notify(app, icon, title, text, pi);
     }
 
     private Point screen() {

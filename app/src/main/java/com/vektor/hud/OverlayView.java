@@ -92,19 +92,96 @@ public class OverlayView extends View {
     @Override protected void onMeasure(int w, int h) {
         int n = Math.max(1, count());
         float W, H;
-        if (mini) { int d = (int) Math.ceil(34 * u); setMeasuredDimension(d, d); return; }
-        switch (style) {
+        if (mini) { W = H = 34 * u; }
+        else switch (style) {
             case PANEL: W = 148 * u; H = 30 * u + n * 38 * u + 4 * u; break;
             case SIDE: W = 40 * u; H = 26 * u + n * 64 * u; break;
             case MICRO: W = 58 * u; H = 10 * u + n * 15 * u; break;
             default: W = 14 * u + n * 66 * u; H = 30 * u;
         }
+        baseW = W; baseH = H;
+        if (nTitle != null) { W = Math.max(W, 200 * u); H += 42 * u; }
         setMeasuredDimension((int) Math.ceil(W), (int) Math.ceil(H));
+    }
+
+    // ---------- notification attached to the HUD ----------
+    private float baseW, baseH;
+    private String nApp, nTitle, nText;
+    private android.graphics.drawable.Drawable nIcon;
+    private android.app.PendingIntent nPi;
+    private long nBorn;
+    private static final long NLIFE = 5000;
+    private final Runnable nClear = this::clearNotif;
+
+    void notify(String app, android.graphics.drawable.Drawable icon, String title, String text, android.app.PendingIntent pi) {
+        nApp = app; nIcon = icon; nTitle = title; nText = text; nPi = pi; nBorn = SystemClock.uptimeMillis();
+        removeCallbacks(nClear);
+        postDelayed(nClear, NLIFE);
+        requestLayout(); invalidate();
+    }
+
+    boolean hasNotif() { return nTitle != null; }
+
+    void openNotif() {
+        android.app.PendingIntent pi = nPi;
+        clearNotif();
+        if (pi == null) return;
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 34) {
+                android.app.ActivityOptions o = android.app.ActivityOptions.makeBasic();
+                o.setPendingIntentBackgroundActivityStartMode(android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+                pi.send(getContext(), 0, null, null, null, null, o.toBundle());
+            } else pi.send();
+        } catch (Exception ignored) {}
+    }
+
+    private void clearNotif() {
+        removeCallbacks(nClear);
+        nTitle = null; nIcon = null; nPi = null;
+        requestLayout(); invalidate();
+    }
+
+    private void drawNotif(Canvas c, float w, float y0) {
+        float h = 38 * u, rad = 10 * u;
+        r.set(0, y0, w, y0 + h);
+        c.drawRoundRect(r, rad, rad, bg);
+        r.inset(stroke.getStrokeWidth() / 2, stroke.getStrokeWidth() / 2);
+        stroke.setShader(new LinearGradient(0, y0, w, y0 + h, Ui.a(Ui.CPU, 0xB0), Ui.a(Ui.GPU, 0xB0), Shader.TileMode.CLAMP));
+        c.drawRoundRect(r, rad, rad, stroke);
+        stroke.setShader(null);
+        float is = 24 * u, ix = 7 * u, iy = y0 + (h - is) / 2;
+        fill.setColor(Ui.CARD2);
+        c.drawCircle(ix + is / 2, iy + is / 2, is / 2, fill);
+        if (nIcon != null) {
+            int pd = (int) (3 * u);
+            nIcon.setBounds((int) ix + pd, (int) iy + pd, (int) (ix + is) - pd, (int) (iy + is) - pd);
+            nIcon.draw(c);
+        }
+        float tx = ix + is + 7 * u, avail = w - tx - 8 * u;
+        android.text.TextPaint tp = new android.text.TextPaint(lbl);
+        tp.setTextSize(7.5f * u); tp.setColor(Ui.CPU);
+        boolean two = nText != null && !nText.isEmpty();
+        float top = two ? y0 + 12 * u : y0 + 16 * u;
+        c.drawText(android.text.TextUtils.ellipsize(nApp.toUpperCase(Locale.US), tp, avail, android.text.TextUtils.TruncateAt.END).toString(), tx, top, tp);
+        tp.set(val); tp.setTextSize(10 * u); tp.setColor(Ui.TEXT);
+        c.drawText(android.text.TextUtils.ellipsize(nTitle, tp, avail, android.text.TextUtils.TruncateAt.END).toString(), tx, top + 11 * u, tp);
+        if (two) {
+            tp.set(unit); tp.setTextSize(8.5f * u); tp.setColor(Ui.DIM);
+            c.drawText(android.text.TextUtils.ellipsize(nText.replace('\n', ' '), tp, avail, android.text.TextUtils.TruncateAt.END).toString(), tx, top + 22 * u, tp);
+        }
+        float k = Math.max(0f, 1f - (SystemClock.uptimeMillis() - nBorn) / (float) NLIFE);
+        fill.setColor(Ui.CPU);
+        c.drawRect(rad, y0 + h - 2 * u, rad + (w - 2 * rad) * k, y0 + h - 1 * u, fill);
+        postInvalidateDelayed(50);
     }
 
     @Override protected void onDraw(Canvas c) {
         List<M> ms = metrics();
         float w = getWidth(), h = getHeight();
+        if (nTitle != null) {
+            drawNotif(c, w, baseH + 4 * u);
+            w = baseW; h = baseH;
+        }
         if (mini) { drawDot(c, w); return; }
         if (style == PANEL) drawPanel(c, ms, w, h);
         else if (style == SIDE) drawSide(c, ms, w, h);

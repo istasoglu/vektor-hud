@@ -199,7 +199,7 @@ public class MainActivity extends Activity implements Sampler.Listener {
         ic.set(p.getInt(Prefs.ICONS, 0), i -> p.edit().putInt(Prefs.ICONS, i).apply());
         ov.addView(ic);
 
-        label(ov, "NOTIFICATIONS", "banners over any app");
+        label(ov, "NOTIFICATIONS", "shown on the HUD");
         Widgets.Segmented nt = new Widgets.Segmented(this, Ui.RAM, "OFF", "APP ONLY", "FULL");
         nt.set(p.getInt(Prefs.NOTIF, 0), i -> {
             p.edit().putInt(Prefs.NOTIF, i).apply();
